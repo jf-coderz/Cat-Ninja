@@ -154,6 +154,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .altar .lv{position:absolute;top:2px;right:-4px;z-index:2;background:#a05ad8;font-size:12px;border-radius:8px;padding:0 7px;border:2px solid #fff;line-height:1.5}
 .rb{width:clamp(56px,9dvh,68px);height:clamp(56px,9dvh,68px);flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;line-height:1.1;background:radial-gradient(circle at 40% 35%,#5a48a0,#2b2259);border:3px solid var(--line);box-shadow:0 4px 0 #120c2a}
 .rb b{font-size:15px}
+.rb.lock{opacity:.6}
 .rb.on{background:radial-gradient(circle at 40% 35%,#ffe27a,#d99a1a);color:#3a2000;border-color:#7a4a0a}
 .rb:active,.altar:active .glamp{transform:translateY(2px)}
 .slots{display:flex;gap:8px;justify-content:center;margin-bottom:4px}
@@ -381,6 +382,7 @@ const SKINS=[
  {id:'calico',n:'Malhado da Sorte',fur:'#fbf3e6',suit:'#2f6a3a',leg:'#1f4a28',band:'#e53935',eye:'#ffd54a',chest:'#fff',wh:'#8a7a6a',x:'patch',req:['lvl',25]},
  {id:'dourado',n:'Samurai Dourado',fur:'#f5c242',suit:'#8a1f1f',leg:'#5a1010',band:'#fff2a8',eye:'#e53935',chest:'#fff6d8',wh:'#8a6a10',x:'stripes',xc:'#c98a1a',req:['ch',8]},
  {id:'espectral',n:'Espírito Felino',fur:'#bcd8ff',suit:'#3a2a78',leg:'#241a50',band:'#7ad0ff',eye:'#fff',chest:'#e8f2ff',wh:'#6a7ab8',glow:1,req:['ch',12]}];
+const AUTOLV=10;
 const evo=()=>S.lvl>=60?2:S.lvl>=30?1:0, EVN=['Ninja Aprendiz','Ninja Veterano','Mestre Ninja'];
 function catSvg(k,vb,e){if(e==null)e=typeof S!='undefined'&&S?evo():0;const f=k.fur,p=k.pts||f,X=k.x=='stripes'?`<path d="M27 45L35 47M27 51L35 51M77 45L71 47M77 51L71 51" stroke="${k.xc}" stroke-width="2.5" stroke-linecap="round"/>`
  :k.x=='mask'?'<ellipse cx="59" cy="53" rx="13" ry="9" fill="#5a4030"/>':k.x=='patch'?'<path d="M28 34Q38 22 48 28Q46 42 29 44Z" fill="#e8923a"/><path d="M62 24Q74 22 79 38Q70 42 62 32Z" fill="#2a2230"/>':'';
@@ -463,7 +465,7 @@ function proj(e){const s=stage.getBoundingClientRect(),a=hero.getBoundingClientR
 
 // ---------- progressão ----------
 function addXp(v,quiet){S.xp+=v;let up=false;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;up=true;
- if(!quiet){if(SKU.includes(S.lvl))toast('Novo slot de skill liberado!');else if(PTU.includes(S.lvl))toast('Novo slot de pet liberado!')}}
+ if(!quiet){if(S.lvl==AUTOLV)toast('AUTO da Lâmpada liberado!');else if(SKU.includes(S.lvl))toast('Novo slot de skill liberado!');else if(PTU.includes(S.lvl))toast('Novo slot de pet liberado!')}}
  if(up){const ev=evo();if(ev!=S.ev){S.ev=ev;renderHero();if(!quiet){toast(`Seu gato evoluiu: ${EVN[ev]}!`);setTimeout(()=>float(hero,'EVOLUIU!','big'),300)}}checkSkins(quiet);refresh();B.hh=ST.h;if(!quiet)float(hero,`Nível ${S.lvl}!`,'big');renderSkillBar();renderPets();if(tab=='sk'||tab=='pt'||tab=='eq')render()}}
 
 function spawn(){const n=nIdx(),boss=S.wave>=4&&!S.farm,e=boss?BOSSES[(S.ch-1)%BOSSES.length]:ENEMIES[(S.ch*3+S.st+S.wave)%ENEMIES.length];
@@ -508,7 +510,7 @@ function tick(){const now=performance.now(),dt=Math.min((now-lastT)/1000,.5);las
    if(B.sh>0){const ab=Math.min(B.sh,v);B.sh-=ab;v-=ab}v=Math.round(v);if(v>0){B.hh-=v;float(hero,'-'+fmt(v),'hurt')}if(B.hh<=0)lose()}}
   if(B.alive&&B.boss){B.bossT-=dt;if(B.bossT<=0)lose()}
  }
- if(S.autoDraw&&!P){B.draw-=dt;if(B.draw<=0){B.draw=.5;drawEq(true)}}
+ if(S.autoDraw&&!P&&S.lvl>=AUTOLV){B.draw-=dt;if(B.draw<=0){B.draw=.5;drawEq(true)}}
  renderBattle()}
 
 // ---------- equipamentos ----------
@@ -535,7 +537,7 @@ const det=(it,tag,o)=>`<div class="det" style="--rb:${R[it.r].b}"><div class="ta
 
 function renderEquip(){const s=ST;let h=`<div class="stats"><span>⚔ ATQ<b>${fmt(s.a)}</b></span><span>❤ VIDA<b>${fmt(s.h)}</b></span><span>🛡 DEF<b>${fmt(s.d)}</b></span><span>✦ CRIT<b>${s.c.toFixed(1)}%</b></span></div>`;
  h+=`<div class="grid8">${SLOTS.map(sl=>{const it=S.equip[sl.k];return it?`<button class="ic" data-act="item" data-k="${sl.k}" style="--rb:${R[it.r].b}" aria-label="${sl.n}">${sl.e}<span class="lv">Lv.${it.l}</span></button>`:`<div class="ic empty" title="${sl.n}">${sl.e}</div>`}).join('')}</div>`;
- h+=`<div class="lamp"><button class="rb ${S.autoDraw?'on':''}" data-act="auto"><b>AUTO</b>${S.autoDraw?'ON':'OFF'}</button>
+ h+=`<div class="lamp">${S.lvl<AUTOLV?`<button class="rb lock" data-act="auto"><b>🔒</b>Nv ${AUTOLV}</button>`:`<button class="rb ${S.autoDraw?'on':''}" data-act="auto"><b>AUTO</b>${S.autoDraw?'ON':'OFF'}</button>`}
  <button class="altar" data-act="draw" aria-label="Invocar"><span class="halo"></span><span class="lv">Nv ${S.lamps.eq}</span><svg class="glamp" viewBox="0 0 120 72" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".45" stop-color="#f7bd34"/><stop offset="1" stop-color="#a8641a"/></linearGradient><radialGradient id="lgem" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ff9ad0"/><stop offset=".5" stop-color="#d0245a"/><stop offset="1" stop-color="#6a1a8a"/></radialGradient></defs><ellipse cx="60" cy="68" rx="30" ry="3.5" fill="#0005"/><path d="M33 45Q12 36 13 50Q14 61 36 54" stroke="url(#lg)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 44Q104 42 112 26L118 22Q115 38 98 52Z" fill="url(#lg)"/><circle cx="117" cy="23" r="2.5" fill="#fff4b0"/><path d="M48 58H72L76 66H44Z" fill="#c07a1e"/><ellipse cx="60" cy="66" rx="18" ry="3" fill="#a8641a"/><path d="M28 42Q30 62 60 62Q90 62 94 42Z" fill="url(#lg)"/><ellipse cx="61" cy="42" rx="34" ry="6" fill="#ffd862"/><path d="M45 42Q46 27 61 27Q76 27 77 42Z" fill="url(#lg)"/><ellipse cx="61" cy="30" rx="10" ry="2.5" fill="#c07a1e"/><circle cx="61" cy="23" r="5" fill="url(#lg)"/><circle cx="59" cy="21.5" r="1.5" fill="#fff"/><path d="M61 45L69 52L61 59L53 52Z" fill="url(#lgem)" stroke="#8a5a10" stroke-width="1.5"/><path d="M58 48L61 46L63 49Z" fill="#fff" opacity=".8"/><path d="M36 48Q40 56 50 58" stroke="#fff" stroke-width="2.5" fill="none" opacity=".55" stroke-linecap="round"/><path d="M50 37Q52 32 57 31" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/></svg><span class="ped"><span>📜 <b id="scrollN">${fmt(S.scroll)}</b></span></span><span class="cap">Invocar</span></button>
  <button class="rb" data-act="odds" data-k="eq"><b>%</b>Chances</button></div>`;
  return h}
@@ -605,7 +607,7 @@ function renderBattle(){$('heroHp').style.width=Math.max(0,B.hh/ST.h*100)+'%';$(
 
 function act(a,d){switch(a){
  case'draw':drawEq(false);break;
- case'auto':S.autoDraw=!S.autoDraw;render();break;
+ case'auto':if(S.lvl<AUTOLV){toast(`O AUTO da Lâmpada libera no nível ${AUTOLV}`);break}S.autoDraw=!S.autoDraw;render();break;
  case'odds':oddsModal(d.k);break;
  case'upg':upgrade(d.k);break;
  case'keep':if(P){equipItem(P);P=null;closeModal();render();save()}break;
