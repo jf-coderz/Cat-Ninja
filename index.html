@@ -43,7 +43,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .body.e1{transform:scale(1.06);transform-origin:50% 100%}
 .body.e2{transform:scale(1.16);transform-origin:50% 100%;filter:drop-shadow(0 0 8px #ffcf4aaa) drop-shadow(0 5px 0 #0007)}
 .cat.glow{filter:drop-shadow(0 0 8px #7ad0ff)}
-.av b{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#000c;font-size:11px;padding:0 6px;border-radius:8px;white-space:nowrap}
+.avw{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+#lvl{font-size:11px;line-height:1.3;background:#000a;padding:0 7px;border-radius:8px;white-space:nowrap;color:var(--gold)}
 .who{flex:1}
 .pw{font-weight:700;color:var(--gold);font-size:18px;text-shadow:0 2px 0 #000}
 .xp{height:13px;background:#000a;border-radius:8px;overflow:hidden;position:relative;margin-top:3px}
@@ -276,7 +277,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
     <div class="hud">
       <div class="top">
-        <button class="av" id="av" aria-label="Skins do gato"><span id="avImg"></span><b id="lvl">Nv 1</b></button>
+        <div class="avw"><button class="av" id="av" aria-label="Skins do gato"><span id="avImg"></span></button><b id="lvl">Nv 1</b></div>
         <div class="who">
           <div class="pw">⚔ <span id="pw">0</span></div>
           <div class="xp"><i id="xpbar"></i><span id="xptxt"></span></div>
@@ -505,7 +506,12 @@ function addXp(v,quiet){S.xp+=v;let up=false;while(S.xp>=need(S.lvl)){S.xp-=need
 
 function spawn(){const n=nIdx(),boss=S.wave>=4&&!S.farm,e=boss?BOSSES[(S.ch-1)%BOSSES.length]:ENEMIES[(S.ch*3+S.st+S.wave)%ENEMIES.length];
  B.boss=boss;B.em=B.eh=Math.round(80*1.15**n*(boss?7:1));B.ea=9*1.13**n*(boss?1.8:1);B.alive=true;B.et=1.3;B.bossT=30;
- en.className='fig'+(boss?' boss':'');enBody.innerHTML=mon(e[0]);$('enemyName').textContent=e[1];renderProg()}
+ en.className='fig'+(boss?' boss':'');enBody.innerHTML=mon(e[0]);
+ const dur=boss?1100:650,steps=boss?4:5;B.enter=dur/1000;
+ if(en.animate){en.animate([{transform:`translateX(${stage.clientWidth*.55}px)`},{transform:'none'}],{duration:dur,easing:boss?'cubic-bezier(.3,.6,.4,1)':'ease-out'});
+  enBody.animate([{transform:'none'},{transform:`translateY(${boss?-5:-10}px) rotate(-4deg)`},{transform:'none'}],{duration:dur/steps,iterations:steps});
+  for(let i=0;i<steps;i++)setTimeout(()=>{const[x,y]=at(en,1);const d=fxEl('',x+12,y-4,'puff2');d.style.transform='translate(-50%,-50%) scale(.5)';anim(d,[{transform:T(0,0,'scale(.4)'),opacity:.8},{transform:T(22,-6,'scale(1)'),opacity:0}],{duration:420})},i*dur/steps+dur/steps*.5);
+  if(boss)setTimeout(()=>{shake(6);toast(`Chefe: ${e[1]}!`)},dur)}$('enemyName').textContent=e[1];renderProg()}
 
 function hit(mult,cls){if(!B.alive)return;let v=ST.a*(B.bt>0?1+B.bv/100:1)*mult*(.9+Math.random()*.2);const crit=Math.random()*100<ST.c;
  if(crit)v*=ST.cd/100;v=Math.max(1,Math.round(v));B.eh-=v;float(en,fmt(v),crit?'crit':cls);if(enBody.animate)enBody.animate([{filter:'brightness(2.2)'},{filter:'none'}],{duration:160});if(B.eh<=0)kill()}
@@ -571,6 +577,7 @@ function tick(){const now=performance.now(),dt=Math.min((now-lastT)/1000,.5);las
  for(let i=0;i<5;i++)B.cds[i]=Math.max(0,B.cds[i]-dt);
  if(B.bt>0)B.bt-=dt;
  if(!B.alive){B.spawn-=dt;if(B.spawn<=0)spawn()}
+ else if(B.enter>0){B.enter-=dt}
  else{
   B.at-=dt;if(B.at<=0){B.at=1/ST.spd;lunge(hero);hit(1,'')}
   if(B.alive&&S.auto)for(let i=0;i<5;i++)if(B.cds[i]<=0)cast(i);
