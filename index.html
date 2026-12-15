@@ -162,6 +162,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #nav button span{font-size:22px}
 #nav button.on{color:var(--gold);background:var(--panel)}
 .ttl{font-size:15px;text-align:center}
+.ttlrow{display:flex;align-items:center;justify-content:center;gap:10px}.ttlrow .ttl{margin:0}.btn.qb{flex:none;min-height:32px;padding:4px 12px;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11px;color:var(--mut)}
 .stats span{background:var(--card);border-radius:10px;padding:3px 4px;text-align:center}
 .stats b{display:block;color:var(--ink);font-size:14px;line-height:1.2}
@@ -684,12 +685,19 @@ function cardHtml(k,id,isNew,inModal,n){const i=k=='sk'?skInfo(id):ptInfo(id),eq
 function infoModal(k,id){const i=k=='sk'?skInfo(id):ptInfo(id),eq=S[k].includes(id);
  modal(`<h2>${i.n}</h2><div class="info"><div class="ic big" style="--rb:${R[i.r].b}">${i.e}<span class="lv">Lv.${i.l}</span></div><div><span class="pill" style="--rb:${R[i.r].b}">${R[i.r].n}</span><p>${i.txt}</p><p>Cópias: ${i.l<20?i.c+'/'+i.l+' para o próximo nível':'nível máximo'}</p></div></div>
  <div class="row"><button class="btn ${eq?'red':'go'}" data-act="card" data-k="${k}" data-id="${id}">${eq?'Remover':'Equipar'}</button></div>`)}
+function equipBest(k){const unl=k=='sk'?SKU:PTU,col=k=='sk'?S.skills:S.pets,inf=k=='sk'?skInfo:ptInfo;
+ const sc=id=>{const x=inf(id);return SM[x.r]*(1+.12*(x.l-1))},best={};
+ for(const id of Object.keys(col)){const a=id.split('-')[0];if(!best[a]||sc(id)>sc(best[a]))best[a]=id}
+ const pick=Object.values(best).sort((x,y)=>sc(y)-sc(x)),open=unl.filter(u=>S.lvl>=u).length,old=S[k].join();
+ S[k]=unl.map((u,i)=>i<open?pick[i]||null:null);
+ if(S[k].join()==old){toast('Você já está com os melhores!');return}
+ sel[k]=0;refresh();renderSkillBar();renderPets();save();render();toast(k=='sk'?'Melhores skills equipadas!':'Melhores pets equipados!')}
 function renderColl(k){const arr=S[k],unl=k=='sk'?SKU:PTU,col=k=='sk'?S.skills:S.pets,inf=k=='sk'?skInfo:ptInfo;
  const ids=Object.keys(col).sort((x,y)=>{const a=inf(x),b=inf(y);return b.r-a.r||a.a-b.a});
  const slots=unl.map((u,i)=>{if(S.lvl<u)return`<div class="slot lock">🔒<small>Nv ${u}</small></div>`;const id=arr[i];
   if(!id)return`<button class="slot empty${sel[k]==i?' sel':''}" data-act="slot" data-k="${k}" data-i="${i}" aria-label="Slot vazio">+</button>`;
   const x=inf(id);return`<button class="slot${sel[k]==i?' sel':''}" data-act="slot" data-k="${k}" data-i="${i}" style="--rb:${R[x.r].b}" aria-label="${x.n}">${x.e}</button>`}).join('');
- return`<h3 class="ttl">${k=='sk'?'Skills equipadas':'Pets equipados'}</h3><div class="slots">${slots}</div>
+ return`<div class="ttlrow"><h3 class="ttl">${k=='sk'?'Skills equipadas':'Pets equipados'}</h3><button class="btn go qb" data-act="best" data-k="${k}">⚡ Equipar melhores</button></div><div class="slots">${slots}</div>
  <p class="hint">Toque num item para equipar. Com os slots cheios, ele entra no slot destacado.</p>
  <div class="ttl2">Coleção ${ids.length}/110</div><div class="scrollbox"><div class="icons">${ids.map(id=>cardHtml(k,id)).join('')}</div></div>`}
 function toggleCard(k,id){const arr=S[k],unl=k=='sk'?SKU:PTU,i=arr.indexOf(id);
@@ -754,6 +762,7 @@ function act(a,d){switch(a){
  case'slot':sel[d.k]=+d.i;render();break;
  case'card':toggleCard(d.k,d.id);closeModal();break;
  case'info':infoModal(d.k,d.id);break;
+  case'best':equipBest(d.k);break;
  case'open':openChest(d.k,+d.n);break;
  case'close':closeModal();break;
  case'skin':if(S.skins.includes(d.id)){S.skin=d.id;renderHero();render();save()}else toast('Liberada em: '+skinReq(SKINS.find(k=>k.id==d.id)));break;
